@@ -1,0 +1,23 @@
+# Replace app.id after `forge register` on the free Atlassian Cloud developer site.
+modules:
+  jira:issuePanel:
+    - key: sprint-risk-radar-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Sprint Risk Radar
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-work
+app:
+  id: ari:cloud:ecosystem::app/2c1ac4f5-460d-4fa4-96ba-68492368dcf1
+  runtime:
+    name: nodejs22.x
