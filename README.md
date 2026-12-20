@@ -1,42 +1,67 @@
 # Sprint Risk Radar
 
-Aplikasi Atlassian Forge untuk Codegeist yang membantu tim Jira mendeteksi risiko sprint sejak dini — misalnya issue yang tersendat, beban kerja tidak seimbang, dan target sprint yang terancam tidak tercapai.
+An explainable 0–100 delivery-risk score on every Jira issue, built on
+Atlassian Forge for Codegeist 2026 (Apps for Software Teams).
 
-## Status
+Jira tells you status; it does not tell you which issue will miss. Sprint
+Risk Radar reads signals already in Jira — due-date pressure, priority,
+staleness, missing owner, open blockers, estimate-vs-time-left — and shows a
+0–100 risk score in the issue panel with every point explained
+("+35 — Overdue by 6 day(s)", "+14 — Blocked by RADAR-9") plus one concrete
+next action. No black box: a human can see, and disagree with, every point.
 
-Repositori publik untuk pengembangan dan submisi Codegeist. Kode aplikasi Forge ditambahkan pada tahap pengembangan berikutnya.
+## Design choices
 
-## Prasyarat
+- **Read-only by design.** The only scope is `read:jira-work`; the app never
+  writes to your issues, so installing it cannot corrupt a sprint.
+- **Pure scoring engine.** `src/risk.js` has no Forge or network imports, so
+  the exact logic judges see in the panel is unit-tested offline
+  (`npm test`, 8 tests) and reproducible in the demo below.
+- **Bands, not just numbers.** critical ≥65, at-risk ≥40, watch ≥20,
+  healthy <20, done = 0 — calibrated so "critical" stays rare enough to mean
+  something in standup.
+- **Project view.** `summarizeProject` ranks a project's open issues by risk
+  and reports band counts + mean open score, so standup starts with the
+  issues that actually endanger the sprint.
 
-- Node.js versi LTS
-- Akun Atlassian dengan akses ke situs Jira Cloud untuk pengembangan
-- Forge CLI: `npm install -g @forge/cli`
+## Run the offline demo (no Jira needed)
 
-## Setup lokal
+```bash
+node demo/demo.mjs   # scores 5 synthetic issues, one per band
+npm test    # 8 unit tests for the scoring engine
+```
 
-1. Clone repositori ini.
-2. Buat API token Atlassian di https://id.atlassian.com/manage-profile/security/api-tokens
-3. Login Forge CLI dengan email dan API token tersebut:
+## Deploy to a Jira site (Forge)
 
-   ```bash
-   forge login
-   ```
+```bash
+npm install
+forge register        # fills app.id in manifest.yml
+forge deploy
+forge install         # pick your Jira site
+```
 
-   Atau gunakan variabel lingkungan (jangan pernah commit nilainya):
+Then open any issue: the Sprint Risk Radar panel shows the score, the band,
+every reason with its points, and the next action.
 
-   ```bash
-   export FORGE_EMAIL="email-anda@example.com"
-   export FORGE_API_TOKEN="<api-token-anda>"
-   ```
+## Try it in 2 minutes (judges)
 
-4. Setelah kode Forge tersedia, jalankan `forge deploy` lalu `forge install` ke situs pengembangan.
+1. Install the app on your Jira Cloud site via the installation link in the
+   Devpost submission (site admin required; the only scope requested is
+   `read:jira-work`).
+2. Create or open any issue, set a due date in the past, priority Highest,
+   leave it unassigned, and link it as "is blocked by" another open issue.
+3. Open the issue: the Sprint Risk Radar panel shows a critical score with
+   every point explained. Clear the blockers / assign an owner / move the
+   due date and refresh — the score drops point by point.
+4. No Jira handy? `node demo/demo.mjs` reproduces the exact scores from the
+   demo video offline, and `npm test` runs the 8 unit tests.
 
-## Keamanan
+## Privacy
 
-- Jangan commit API token, kata sandi, atau file `.env` ke repositori ini.
-- `.gitignore` Node sudah disertakan; pastikan rahasia hanya disimpan di mesin lokal atau secret manager.
-- Jika token terlanjur tersebar, segera cabut (revoke) dari halaman API tokens Atlassian dan buat yang baru.
+Read-only, no storage, no external requests. See [PRIVACY.md](PRIVACY.md).
 
-## Lisensi
+## What's next
 
-Belum ditentukan.
+A Rovo agent that drafts the escalation comment for critical issues,
+Teamwork Graph signals (Confluence pages linked to at-risk issues), and a
+Marketplace listing.
